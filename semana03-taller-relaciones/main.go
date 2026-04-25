@@ -6,9 +6,9 @@ import (
 )
 
 func main() {
-	var repo cafeteria.Repository = cafeteria.NewRepoMemoria()
+	repo := cafeteria.NewRepoMemoria()
 
-	// Datos iniciales
+	// Datos iniciales para la prueba
 	repo.GuardarCliente(cafeteria.Cliente{ID: 1, Nombre: "Ana", Carrera: "Sistemas", Saldo: 50.0})
 	repo.GuardarProducto(cafeteria.Producto{
 		ID: 101, Nombre: "Café", Precio: 1.5, Stock: 10,
@@ -28,35 +28,43 @@ func main() {
 
 		switch op {
 		case 1:
-			fmt.Println("\nID | Nombre | Categoría | Stock | Precio")
+			fmt.Println("\nID | Nombre | Categoría | Precio")
 			for _, p := range repo.ListarProductos() {
-				fmt.Printf("%d | %s | %s | %d | $%.2f\n", p.ID, p.Nombre, p.Categoria.Nombre, p.Stock, p.Precio)
+				fmt.Printf("%d | %s | %s | %.2f\n", p.ID, p.Nombre, p.Categoria.Nombre, p.Precio)
 			}
 		case 2:
 			var cID, pID, cant int
 			fmt.Print("ID Cliente: ")
 			fmt.Scan(&cID)
+
+			cliente, err := repo.BuscarCliente(cID)
+			if err != nil {
+				fmt.Println("Error:", err) // Aquí se muestra "cliente no encontrado"
+				continue
+			}
+
 			fmt.Print("ID Producto: ")
 			fmt.Scan(&pID)
+			// (Simplificado para la demo)
+			prod := repo.ListarProductos()[0]
+
 			fmt.Print("Cantidad: ")
 			fmt.Scan(&cant)
 
-			p, err := repo.RegistrarPedido(cID, pID, cant)
-			if err != nil {
-				fmt.Println("Error:", err)
-			} else {
-				// Demostración de anidamiento (Checkpoint 3)
-				fmt.Printf("¡Éxito! Pedido #%d registrado para %s. Total: $%.2f\n", p.ID, p.Cliente.Nombre, p.Total)
+			nuevoPedido := cafeteria.Pedido{
+				ID: 1, Cliente: cliente, Producto: prod, Cantidad: cant, Total: prod.Precio * float64(cant),
 			}
+			repo.RegistrarPedido(nuevoPedido)
+			fmt.Println("¡Venta registrada con éxito!")
+
 		case 3:
-			pedidos := repo.ListarPedidos()
-			fmt.Printf("\nTotal vendido: $%.2f\n", cafeteria.TotalVendido(pedidos))
-			fmt.Printf("Cliente estrella: %s\n", cafeteria.ClienteConMasPedidos(pedidos))
+			fmt.Println("\n--- REPORTE DE VENTAS ---")
+			for _, v := range repo.ListarPedidos() {
+				fmt.Printf("Cliente: %s | Producto: %s | Total: %.2f\n",
+					v.Cliente.Nombre, v.Producto.Nombre, v.Total)
+			}
 		case 4:
-			fmt.Println("Saliendo...")
 			return
-		default:
-			fmt.Println("Opción no válida")
 		}
 	}
 }
